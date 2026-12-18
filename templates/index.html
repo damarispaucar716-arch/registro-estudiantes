@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evaluación de estudiantes</title>
+  <style>
+    :root { color-scheme: light; --ink:#172033; --muted:#64748b; --blue:#2457d6; --line:#e2e8f0; }
+    * { box-sizing:border-box }
+    body { margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; background:#f4f7fb; color:var(--ink); }
+    header { background:linear-gradient(120deg,#173b8f,#3276df); color:white; padding:34px 20px 42px; }
+    .head, main { max-width:1100px; margin:auto; }
+    .eyebrow { text-transform:uppercase; letter-spacing:.12em; font-size:12px; opacity:.8; font-weight:700; }
+    h1 { margin:8px 0 6px; font-size:clamp(27px,4vw,38px); }
+    header p { margin:0; opacity:.9; }
+    main { padding:0 20px 40px; margin-top:-18px; }
+    .panel { background:white; border:1px solid var(--line); border-radius:16px; padding:24px; box-shadow:0 12px 32px #19345b12; margin-bottom:22px; }
+    h2 { margin:0 0 18px; font-size:20px; }
+    .fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    label { display:block; font-size:13px; font-weight:650; color:#334155; margin-bottom:7px; }
+    input { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:9px; font:inherit; outline:none; background:#fff; }
+    input:focus { border-color:var(--blue); box-shadow:0 0 0 3px #2457d61c; }
+    .wide { grid-column:span 2; }
+    .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+    .actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:20px; }
+    button { border:0; border-radius:9px; padding:11px 17px; font-weight:700; cursor:pointer; font-size:14px; }
+    .primary { color:white; background:var(--blue); }
+    .secondary { color:#1e40af; background:#eaf0ff; }
+    .status { font-size:13px; color:var(--muted); }
+    .table-wrap { overflow-x:auto; }
+    table { border-collapse:collapse; width:100%; min-width:760px; font-size:13px; }
+    th { text-align:left; color:#64748b; background:#f8fafc; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+    th,td { padding:12px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    .pill { display:inline-block; padding:4px 9px; border-radius:99px; font-weight:750; font-size:11px; }
+    .ok { color:#087443; background:#e4f7ed; } .bad { color:#b42318; background:#feeceb; }
+    .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px; }
+    .metric { background:#f8fafc; border:1px solid var(--line); border-radius:12px; padding:14px; }
+    .metric span { color:var(--muted); font-size:12px; display:block; }
+    .metric strong { font-size:25px; display:block; margin-top:4px; }
+    .empty { color:var(--muted); text-align:center; padding:28px 8px; }
+    #message { color:#b42318; font-size:13px; margin-top:12px; }\n    #finished-note { color:#087443; font-weight:700; font-size:14px; margin-top:14px; }
+    @media(max-width:720px) { .fields { grid-template-columns:1fr 1fr; } .wide {grid-column:span 2;} }
+    @media(max-width:480px) { .fields {grid-template-columns:1fr;} .wide {grid-column:span 1;} .panel {padding:18px;} }
+  </style>
+</head>
+<body>
+<header><div class="head">
+  <div class="eyebrow">Sistema académico</div>
+  <h1>Evaluación de estudiantes</h1>
+  <p>Registra las calificaciones y consulta el resultado de cada estudiante.</p>
+</div></header>
+<main>
+  <section class="panel">
+    <h2>Datos del estudiante</h2>
+    <form id="student-form">
+      <div class="fields">
+        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" required placeholder="Ej. María"></div>
+        <div><label for="apellido">Apellido</label><input id="apellido" name="apellido" required placeholder="Ej. Pérez"></div>
+        <div><label for="asistencia">Asistencia (%)</label><input id="asistencia" name="asistencia" type="number" min="0" max="100" step="any" required placeholder="Ej. 90"></div>
+        <div><label for="medio">Nota de medio ciclo (0–10)</label><input id="medio" name="medio" type="number" min="0" max="10" step="any" required placeholder="Ej. 6.5"></div>
+        <div><label for="fin">Nota de fin de ciclo (0–10)</label><input id="fin" name="fin" type="number" min="0" max="10" step="any" required placeholder="Ej. 7"></div>
+        <div id="recovery-field" hidden><label for="recuperacion">Nota de recuperación (0–10)</label><input id="recuperacion" name="recuperacion" type="number" min="0" max="10" step="any" placeholder="Solo si corresponde"></div>
+      </div>
+      <p class="hint">La recuperación se solicita únicamente con asistencia de 75 % o más y promedio entre 4 y menor a 7.</p>
+      <div class="actions">
+        <button class="primary" type="submit" id="submit-student">Agregar estudiante</button>
+        <span class="status" id="count">0 estudiantes registrados</span>
+      </div>
+      <div class="actions" id="continue-actions" hidden>
+        <span class="status">¿Desea ingresar otro estudiante? S/N</span>
+        <button class="primary" type="button" id="yes-another">Sí, agregar otro (S)</button>
+        <button class="secondary" type="button" id="finish">No, finalizar (N)</button>
+      </div>
+      <div id="message" role="alert"></div>\n      <div id="finished-note" hidden>Registro finalizado. El resumen de estudiantes está completo.</div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Resultados y resumen</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Estudiante</th><th>Asistencia</th><th>Promedio inicial</th><th>Recuperación</th><th>Promedio final</th><th>Resultado y motivo</th></tr></thead>
+        <tbody id="results"><tr><td colspan="7" class="empty">Todavía no hay estudiantes. Completa el formulario para comenzar.</td></tr></tbody>
+      </table>
+    </div>
+    <div class="summary">
+      <div class="metric"><span>Total de estudiantes</span><strong id="total">0</strong></div>
+      <div class="metric"><span>Aprobaron</span><strong id="passed">0</strong></div>
+      <div class="metric"><span>Reprobaron</span><strong id="failed">0</strong></div>
+    </div>
+  </section>
+</main>
+<script>
+const form = document.getElementById('student-form');
+const recoveryField = document.getElementById('recovery-field');
+const recoveryInput = document.getElementById('recuperacion');
+const rows = [];
+let passed = 0, failed = 0;
+
+function needsRecovery() {
+  const attendanceText = document.getElementById('asistencia').value;
+  const midText = document.getElementById('medio').value;
+  const endText = document.getElementById('fin').value;
+  if (attendanceText === '' || midText === '' || endText === '') return false;
+  const attendance = Number(attendanceText);
+  const average = (Number(midText) + Number(endText)) / 2;
+  return attendance >= 75 && average >= 4 && average < 7;
+}
+
+['asistencia','medio','fin'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    const show = needsRecovery();
+    recoveryField.hidden = !show;
+    recoveryInput.required = show;
+    if (!show) recoveryInput.value = '';
+  });
+});
+
+function cell(value) {
+  const td = document.createElement('td');
+  td.textContent = value;
+  return td;
+}
+
+function evaluateStudent(data) {
+  const medio = Number(data.medio);
+  const fin = Number(data.fin);
+  const asistencia = Number(data.asistencia);
+  const average = (medio + fin) / 2;
+  const result = {
+    nombre: data.nombre.trim(),
+    apellido: data.apellido.trim(),
+    asistencia,
+    promedio: null,
+    recuperacion: null,
+    promedio_final: null,
+    estado: '',
+    motivo: ''
+  };
+
+  if (asistencia < 75) {
+    result.estado = 'Reprueba';
+    result.motivo = 'Por faltas: asistencia menor al 75 %.';
+  } else if (average < 4) {
+    result.promedio = average;
+    result.promedio_final = average;
+    result.estado = 'Reprueba';
+    result.motivo = 'Por notas: promedio menor a 4.';
+  } else if (average >= 7) {
+    result.promedio = average;
+    result.promedio_final = average;
+    result.estado = 'Aprueba';
+    result.motivo = 'Por notas de medio ciclo y fin de ciclo.';
+  } else {
+    const recovery = Number(data.recuperacion);
+    const finalAverage = (average + recovery) / 2;
+    result.promedio = average;
+    result.recuperacion = recovery;
+    result.promedio_final = finalAverage;
+    if (finalAverage >= 7) {
+      result.estado = 'Aprueba';
+      result.motivo = 'Por notas, después del examen de recuperación.';
+    } else {
+      result.estado = 'Reprueba';
+      result.motivo = 'Por notas, después del examen de recuperación.';
+    }
+  }
+  return result;
+}
+
+function render() {
+  const body = document.getElementById('results');
+  body.replaceChildren();
+
+  if (!rows.length) {
+    const tr = document.createElement('tr');
+    const td = cell('Todavía no hay estudiantes. Completa el formulario para comenzar.');
+    td.colSpan = 7;
+    td.className = 'empty';
+    tr.append(td);
+    body.append(tr);
+  }
+
+  rows.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    [
+      i + 1,
+      `${r.nombre} ${r.apellido}`,
+      `${r.asistencia}%`,
+      r.promedio === null ? '—' : r.promedio.toFixed(2),
+      r.recuperacion === null ? '—' : r.recuperacion.toFixed(2),
+      r.promedio_final === null ? '—' : r.promedio_final.toFixed(2)
+    ].forEach(value => tr.append(cell(value)));
+
+    const resultCell = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = `pill ${r.estado === 'Aprueba' ? 'ok' : 'bad'}`;
+    pill.textContent = r.estado;
+    resultCell.append(pill, document.createElement('br'), document.createTextNode(r.motivo));
+    tr.append(resultCell);
+    body.append(tr);
+  });
+
+  document.getElementById('total').textContent = rows.length;
+  document.getElementById('passed').textContent = passed;
+  document.getElementById('failed').textContent = failed;
+  document.getElementById('count').textContent =
+    `${rows.length} estudiante${rows.length === 1 ? '' : 's'} registrado${rows.length === 1 ? '' : 's'}`;
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const message = document.getElementById('message');
+  message.textContent = '';
+
+  const data = Object.fromEntries(new FormData(form).entries());
+  const medio = Number(data.medio);
+  const fin = Number(data.fin);
+  const asistencia = Number(data.asistencia);
+
+  if (!data.nombre.trim() || !data.apellido.trim()) {
+    message.textContent = 'Ingrese el nombre y el apellido del estudiante.';
+    return;
+  }
+  if (![medio, fin, asistencia].every(Number.isFinite)) {
+    message.textContent = 'Ingrese valores numéricos válidos.';
+    return;
+  }
+  if (medio < 0 || medio > 10 || fin < 0 || fin > 10) {
+    message.textContent = 'Las notas deben estar entre 0 y 10.';
+    return;
+  }
+  if (asistencia < 0 || asistencia > 100) {
+    message.textContent = 'La asistencia debe estar entre 0 y 100.';
+    return;
+  }
+
+  const average = (medio + fin) / 2;
+  const recoveryNeeded = asistencia >= 75 && average >= 4 && average < 7;
+  if (recoveryNeeded) {
+    if (data.recuperacion === '' || !Number.isFinite(Number(data.recuperacion))) {
+      message.textContent = 'Este estudiante necesita ingresar una nota de recuperación.';
+      return;
+    }
+    const recovery = Number(data.recuperacion);
+    if (recovery < 0 || recovery > 10) {
+      message.textContent = 'La nota de recuperación debe estar entre 0 y 10.';
+      return;
+    }
+  } else {
+    data.recuperacion = '';
+  }
+
+  const result = evaluateStudent(data);
+  rows.push(result);
+  if (result.estado === 'Aprueba') passed++;
+  else failed++;
+
+  render();
+  form.reset();
+  recoveryField.hidden = true;
+  recoveryInput.required = false;
+  document.getElementById('another').hidden = false;
+  document.getElementById('another').focus();
+});
+
+document.getElementById('yes-another').addEventListener('click', () => {
+  form.reset();
+  recoveryField.hidden = true;
+  recoveryInput.required = false;
+  document.getElementById('continue-actions').hidden = true;
+  document.getElementById('nombre').focus();
+});
+
+document.getElementById('finish').addEventListener('click', () => {
+  document.getElementById('continue-actions').hidden = true;
+  form.querySelectorAll('input, button[type="submit"]').forEach(control => {
+    control.disabled = true;
+  });
+  document.getElementById('finished-note').hidden = false;
+  document.getElementById('finished-note').scrollIntoView({behavior: 'smooth', block: 'center'});
+});
+</script>
+</body>
+</html>
